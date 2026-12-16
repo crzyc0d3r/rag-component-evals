@@ -1,7 +1,6 @@
-# rag-component-evals
+# Evaluating the stages of a RAG pipeline
 
-Component-level tracing and evaluation for a RAG pipeline — see inside the
-black box instead of judging only the final answer.
+Trace a retrieval-augmented generation (RAG) pipeline and evaluate its individual stages. Use the intermediate results to locate the source of a poor answer.
 
 Most LLM evals treat an app as input → output and score the whole thing
 end-to-end. When a response is bad, that tells you nothing about whether the
@@ -24,10 +23,10 @@ swap real embedding/LLM calls in behind the same `@observe` boundaries.
 
 | File | Responsibility |
 |---|---|
-| `tracing.py` | `Trace`/`Span` data model, the `@observe` decorator (contextvar-scoped), trace lifecycle helpers, ASCII waterfall renderer |
-| `rag_pipeline.py` | The instrumented pipeline: `embedding` → `retrieval` → `context` → `generation` spans over a toy corpus, each recording metadata (token counts, top-k scores) |
-| `metrics.py` | Component-level metrics, each targeting one span: retrieval relevance, context recall, answer faithfulness, answer relevance |
-| `run_evals.py` | Entry point: runs test cases through the pipeline, renders each trace, evaluates all metrics per component, prints the report |
+| [`tracing.py`](tracing.py) | `Trace`/`Span` data model, the `@observe` decorator (contextvar-scoped), trace lifecycle helpers, ASCII waterfall renderer |
+| [`rag_pipeline.py`](rag_pipeline.py) | The instrumented pipeline: `embedding` → `retrieval` → `context` → `generation` spans over a toy corpus, each recording metadata (token counts, top-k scores) |
+| [`metrics.py`](metrics.py) | Component-level metrics, each targeting one span: retrieval relevance, context recall, answer faithfulness, answer relevance |
+| [`run_evals.py`](run_evals.py) | Entry point: runs test cases through the pipeline, renders each trace, evaluates all metrics per component, prints the report |
 
 `run_evals.py` starts a trace, calls `rag_pipeline.answer()` (whose
 decorated components append spans to the active trace), then hands the
@@ -35,19 +34,7 @@ finished trace plus the test case to every metric in `metrics.py`.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    Q[User query] --> E[embedding span]
-    E --> R[retrieval span<br/>top-k over corpus]
-    R --> C[context span<br/>prompt assembly]
-    C --> G[generation span]
-    G --> A[Answer]
-    subgraph Trace [one trace ID]
-        E; R; C; G
-    end
-    Trace --> M[Per-component metrics]
-    M --> Rep[Component-level report<br/>+ span waterfall]
-```
+![Evaluating the stages of a RAG pipeline · Architecture and data flow](docs/architecture.svg)
 
 ## Run
 
